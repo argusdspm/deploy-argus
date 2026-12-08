@@ -1,6 +1,7 @@
 {
   "_comment": "GENERATED from argus_agent/core/verification_permissions.py. Do not hand-edit.",
-  "version": "0.9.6",
+  "version": "1.6.0",
+  "permission_set_hash": "2b43f0c1dcb3",
   "signals": {
     "s3.inventory": [
       "s3:GetBucketLocation",
@@ -21,6 +22,9 @@
     ],
     "s3.logging": [
       "s3:GetBucketLogging"
+    ],
+    "s3.in_transit": [
+      "s3:GetBucketPolicy"
     ],
     "s3.tags": [
       "s3:GetBucketTagging"
@@ -50,8 +54,17 @@
     "rds.tags": [
       "rds:ListTagsForResource"
     ],
-    "rds.content": [],
+    "rds.in_transit": [
+      "rds:DescribeDBClusterParameters",
+      "rds:DescribeDBClusters",
+      "rds:DescribeDBParameters"
+    ],
+    "rds.content": [
+      "rds-db:connect",
+      "secretsmanager:GetSecretValue"
+    ],
     "redshift.inventory": [
+      "redshift-serverless:ListNamespaces",
       "redshift-serverless:ListWorkgroups",
       "redshift:DescribeClusters"
     ],
@@ -59,12 +72,27 @@
       "redshift-serverless:ListWorkgroups",
       "redshift:DescribeClusters"
     ],
+    "redshift.tags": [
+      "redshift-serverless:ListTagsForResource"
+    ],
     "redshift.encryption": [
       "redshift-serverless:ListWorkgroups",
       "redshift:DescribeClusters"
     ],
+    "redshift.in_transit": [
+      "redshift-serverless:ListWorkgroups",
+      "redshift:DescribeClusterParameters"
+    ],
+    "redshift.audit_logging": [
+      "redshift-serverless:ListNamespaces",
+      "redshift-serverless:ListWorkgroups",
+      "redshift:DescribeClusterParameters",
+      "redshift:DescribeLoggingStatus"
+    ],
     "redshift.content": [
-      "redshift:GetClusterCredentials"
+      "redshift-serverless:GetCredentials",
+      "redshift:GetClusterCredentials",
+      "secretsmanager:GetSecretValue"
     ],
     "dynamodb.inventory": [
       "dynamodb:DescribeTable",
@@ -76,12 +104,52 @@
     "dynamodb.encryption": [
       "dynamodb:DescribeTable"
     ],
+    "dynamodb.backup": [
+      "dynamodb:DescribeContinuousBackups"
+    ],
     "dynamodb.tags": [
       "dynamodb:ListTagsOfResource"
     ],
     "dynamodb.content": [
       "dynamodb:Scan",
       "kms:Decrypt"
+    ],
+    "documentdb.inventory": [
+      "rds:DescribeDBClusters",
+      "rds:DescribeDBInstances"
+    ],
+    "documentdb.public": [
+      "rds:DescribeDBInstances"
+    ],
+    "documentdb.encryption": [
+      "rds:DescribeDBClusters"
+    ],
+    "documentdb.backup": [
+      "rds:DescribeDBClusters"
+    ],
+    "documentdb.tags": [
+      "rds:ListTagsForResource"
+    ],
+    "documentdb.in_transit": [
+      "rds:DescribeDBClusterParameters"
+    ],
+    "documentdb.audit_logging": [
+      "rds:DescribeDBClusterParameters",
+      "rds:DescribeDBClusters"
+    ],
+    "documentdb.content": [
+      "secretsmanager:GetSecretValue"
+    ],
+    "opensearch.inventory": [
+      "es:DescribeDomains",
+      "es:ListDomainNames"
+    ],
+    "opensearch.tags": [
+      "es:ListTags"
+    ],
+    "opensearch.content": [
+      "es:DescribeDomain",
+      "es:ESHttpGet"
     ],
     "identity.inventory": [
       "iam:ListGroups",
@@ -95,6 +163,7 @@
       "iam:GenerateCredentialReport",
       "iam:GetAccessKeyLastUsed",
       "iam:GetCredentialReport",
+      "iam:GetLoginProfile",
       "iam:ListAccessKeys",
       "iam:ListMFADevices"
     ],
@@ -111,15 +180,16 @@
       "iam:ListRolePolicies",
       "iam:ListUserPolicies"
     ],
+    "identity.boundaries": [
+      "iam:GetRole",
+      "iam:GetUser"
+    ],
     "identity.usage": [
       "iam:GenerateServiceLastAccessedDetails",
       "iam:GetServiceLastAccessedDetails"
     ],
     "identity.tags": [
       "iam:ListUserTags"
-    ],
-    "account.identity": [
-      "sts:GetCallerIdentity"
     ],
     "account.regions": [
       "ec2:DescribeRegions"
@@ -128,10 +198,95 @@
       "cloudwatch:GetMetricStatistics"
     ],
     "account.keys": [
-      "kms:DescribeKey"
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus"
+    ],
+    "account.trail": [
+      "cloudtrail:DescribeTrails",
+      "cloudtrail:GetEventDataStore",
+      "cloudtrail:GetEventSelectors",
+      "cloudtrail:GetTrailStatus",
+      "cloudtrail:ListEventDataStores"
+    ],
+    "account.cloudtrail_events": [
+      "cloudtrail:LookupEvents"
+    ],
+    "account.trail_logs": [
+      "s3:GetObject"
+    ],
+    "account.securityhub_findings": [
+      "securityhub:DescribeHub",
+      "securityhub:DescribeSecurityHubV2",
+      "securityhub:GetFindings"
     ],
     "account.capability": [
       "iam:SimulatePrincipalPolicy"
+    ],
+    "account.cost_explorer": [
+      "ce:GetCostAndUsage"
+    ],
+    "account.cost_forecast": [
+      "ce:GetCostForecast"
+    ],
+    "account.commitments": [
+      "ce:GetReservationCoverage",
+      "ce:GetReservationUtilization",
+      "ce:GetSavingsPlansCoverage",
+      "ce:GetSavingsPlansUtilization"
+    ],
+    "account.cost_tags": [
+      "ce:GetTags"
+    ],
+    "account.organization": [
+      "organizations:DescribeOrganization"
+    ],
+    "account.cost_optimization_hub": [
+      "cost-optimization-hub:ListEnrollmentStatuses",
+      "cost-optimization-hub:ListRecommendations"
+    ],
+    "account.utilization": [
+      "cloudwatch:GetMetricData"
+    ],
+    "ec2.instances": [
+      "ec2:DescribeInstances"
+    ],
+    "eks.clusters": [
+      "eks:ListClusters"
+    ],
+    "autoscaling.groups": [
+      "autoscaling:DescribeAutoScalingGroups"
+    ],
+    "elb.load_balancers": [
+      "elasticloadbalancing:DescribeLoadBalancers"
+    ],
+    "account.tagged_resources": [
+      "tag:GetResources"
+    ],
+    "account.billing_exports": [
+      "bcm-data-exports:GetExport",
+      "bcm-data-exports:ListExports",
+      "cur:DescribeReportDefinitions"
+    ],
+    "ebs.volumes": [
+      "ec2:DescribeVolumes"
+    ],
+    "ebs.snapshots": [
+      "ec2:DescribeImages",
+      "ec2:DescribeSnapshots"
+    ],
+    "ec2.addresses": [
+      "ec2:DescribeAddresses"
+    ],
+    "rds_account.connections": [
+      "cloudwatch:GetMetricStatistics"
+    ],
+    "rds_account.snapshots": [
+      "rds:DescribeDBSnapshotAttributes",
+      "rds:DescribeDBSnapshots"
+    ],
+    "s3.lifecycle": [
+      "s3:GetLifecycleConfiguration"
     ]
   },
   "remediation": {
@@ -145,6 +300,23 @@
     ],
     "s3.versioning": [
       "s3:PutBucketVersioning"
+    ],
+    "rds.backup": [
+      "rds:ModifyDBInstance"
+    ],
+    "rds.public": [
+      "rds:ModifyDBInstance"
+    ],
+    "redshift.public": [
+      "ec2:DescribeAccountAttributes",
+      "ec2:DescribeAvailabilityZones",
+      "ec2:DescribeInternetGateways",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeVpcs",
+      "redshift-serverless:GetWorkgroup",
+      "redshift-serverless:UpdateWorkgroup",
+      "redshift:ModifyCluster"
     ],
     "identity.policies": [
       "iam:AttachRolePolicy",

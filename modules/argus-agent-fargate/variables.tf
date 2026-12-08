@@ -195,6 +195,12 @@ variable "enable_redshift_scanning" {
   default     = false
 }
 
+variable "enable_opensearch_scanning" {
+  description = "Grant OpenSearch discovery and content sampling."
+  type        = bool
+  default     = false
+}
+
 variable "enable_iam_discovery" {
   type        = bool
   description = "Enable IAM discovery - read across users, roles, groups, attached + inline policy documents, MFA devices, access keys, credential reports. Required for §11 Identity & Access in the Argus UI."

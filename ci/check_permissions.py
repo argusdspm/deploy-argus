@@ -19,10 +19,10 @@ Three checks:
                      somewhere in each AWS module's IAM. Extras are allowed.
   2. forbidden     - no non-existent IAM action that grants nothing while looking
                      like coverage (e.g. s3:GetBucketEncryption).
-  3. staleness     - the vendored copy matches the product's PUBLISHED export.
-                     Soft-skips when the URL is unreachable (e.g. before the
-                     product side has deployed) so it never reds main on a network
-                     blip; fails only on a definitive content mismatch.
+  3. staleness     - the vendored copy names every action the product's
+                     PUBLISHED export names. An unreachable export FAILS (after
+                     retries): a check that did not look has not passed. A copy
+                     vendored ahead of the published backend passes.
 
     python3 ci/check_permissions.py            # completeness + forbidden + staleness
     python3 ci/check_permissions.py --offline  # skip the network staleness check
@@ -33,6 +33,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -56,7 +57,7 @@ FORBIDDEN_ACTIONS = {
     "s3:DeleteBucketEncryption": "not a real action; uses s3:PutEncryptionConfiguration",
 }
 
-_ACTION_RE = re.compile(r"""['"]([a-z0-9-]+:[A-Za-z][A-Za-z]*)['"]""")
+_ACTION_RE = re.compile(r"""['"]([a-z0-9-]+:[A-Za-z][A-Za-z0-9]*)['"]""")
 FIX = "run ci/vendor.sh to re-vendor, and add any listed action to the module security.tf"
 
 
@@ -78,13 +79,14 @@ def _actions_in_tf(path: Path) -> set[str]:
 
 
 def _fetch(url: str) -> dict | None:
-    try:
-        with urllib.request.urlopen(url, timeout=15) as resp:  # noqa: S310 (fixed https URL)
-            if resp.status != 200:
-                return None
-            return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, OSError, ValueError):
-        return None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=15) as resp:  # noqa: S310 (fixed https URL)
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, OSError, ValueError):
+            if attempt < 2:
+                time.sleep(5)
+    return None
 
 
 def main() -> int:
@@ -114,22 +116,21 @@ def main() -> int:
                 + ", ".join(f"{a} ({FORBIDDEN_ACTIONS[a]})" for a in bad)
             )
 
-    # 3: staleness (soft-skip when unreachable).
+    # 3: staleness.
     if args.offline:
-        print("staleness: skipped (--offline)")
+        print("staleness: NOT CHECKED (--offline)")
     else:
         published = _fetch(PUBLISHED_URL)
         if published is None:
-            print(f"staleness: SKIPPED - {PUBLISHED_URL} unreachable (product side may not be deployed yet).")
-        elif published != export:
-            pub_v, ven_v = published.get("version"), export.get("version")
-            rel = "ahead of" if pub_v != ven_v else "different from"
+            failures.append(f"staleness NOT VERIFIED: {PUBLISHED_URL} unreachable. Re-run the job.")
+        elif lag := sorted(_required(published) - required):
             failures.append(
-                f"vendored export is STALE: the published registry (version {pub_v}) is {rel} "
-                f"the vendored copy (version {ven_v}). Re-vendor with ci/vendor.sh."
+                f"vendored export is STALE: the published registry (version {published.get('version')}) "
+                f"names {len(lag)} action(s) the vendored copy (version {export.get('version')}) lacks: "
+                f"{', '.join(lag)}. Re-vendor with ci/vendor.sh."
             )
         else:
-            print(f"staleness: OK (vendored matches published, version {export.get('version')})")
+            print(f"staleness: OK (vendored {export.get('version')} covers published {published.get('version')})")
 
     if failures:
         print("\nIAM contract check FAILED:", file=sys.stderr)

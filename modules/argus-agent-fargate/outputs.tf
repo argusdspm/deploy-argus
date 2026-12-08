@@ -58,10 +58,11 @@ output "log_group_name" {
 output "enabled_datastores" {
   description = "Map of enabled datastore types."
   value = {
-    s3       = local.s3_enabled
-    rds      = local.rds_enabled
-    dynamodb = local.dynamodb_enabled
-    redshift = local.redshift_enabled
+    s3         = local.s3_enabled
+    rds        = local.rds_enabled
+    dynamodb   = local.dynamodb_enabled
+    redshift   = local.redshift_enabled
+    opensearch = local.opensearch_enabled
   }
 }
 

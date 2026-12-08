@@ -18,6 +18,22 @@ A release is cut whenever `main` carries customer-visible module changes worth p
 
 ## [Unreleased]
 
+Catches both AWS modules up to permission registry **1.6.0** (agent `v1.6.0`). `v0.9.1` grants the 0.9.6 set: on a current agent, the checks needing the newer actions read **Not Verified**.
+
+### Added
+
+- The 49 read actions the modules lacked (48 on EC2): CloudTrail, Security Hub, Cost Explorer and Cost Optimization Hub, EC2/EKS/ELB/Auto Scaling inventory, KMS key posture, RDS snapshots and parameters, DynamoDB point-in-time recovery, Redshift logging and parameters, S3 lifecycle, IAM login profiles, OpenSearch.
+- Behind `enable_remediation`: RDS, Redshift and Redshift Serverless public-access / backup remediation (9 actions, 8 on EC2).
+- `enable_opensearch_scanning` (default `false`; `enable_all_datastores` turns it on).
+- `kms:Decrypt` through DynamoDB, so tables under a customer-managed key can be sampled.
+
+### Changed
+
+- `kms:Decrypt` through S3 now covers every region, not only the deploy region: the agent samples buckets in all of them.
+- The permission check fails when the published registry is unreachable instead of skipping, and fails on missing actions rather than on a version-string difference.
+
+The new grants are inline role policies, so they do not count against the managed-policies-per-role quota. Upgrade is `terraform init -upgrade && terraform apply`; no resource replacement.
+
 ## [v0.9.1] - 2026-08-08
 
 Co-released with agent `0.9.6` (no agent code change required). Ships the stable-channel auto-update to the DIY Terraform modules and re-vendors the permission registry to 0.9.6 (the modules already granted the required actions; the vendored copy was stale).
