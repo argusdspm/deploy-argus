@@ -866,10 +866,34 @@ resource "aws_iam_role_policy" "argus_agent_account_posture" {
           "elasticloadbalancing:DescribeLoadBalancers",
           "kms:GetKeyPolicy",
           "kms:GetKeyRotationStatus",
+          "kms:ListAliases",
           "organizations:DescribeOrganization",
           "tag:GetResources"
         ]
         Resource = "*"
+      }
+    ]
+  })
+}
+
+# The billing export (Data Exports "argus-cost-export") when it writes to the
+# bucket named for this account. Not tied to enable_s3_scanning, which already
+# covers a bucket of any name.
+resource "aws_iam_role_policy" "task_billing_export" {
+  name = "ArgusAgentBillingExportPolicy-${var.customer_name}"
+  role = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusBillingExportRead"
+        Effect = "Allow"
+        Action = ["s3:GetObject", "s3:ListBucket"]
+        Resource = [
+          "arn:aws:s3:::argus-cost-export-${data.aws_caller_identity.current.account_id}",
+          "arn:aws:s3:::argus-cost-export-${data.aws_caller_identity.current.account_id}/*"
+        ]
       }
     ]
   })

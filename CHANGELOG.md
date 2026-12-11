@@ -22,7 +22,9 @@ Catches both AWS modules up to permission registry **1.6.0** (agent `v1.6.0`). `
 
 ### Added
 
-- The 49 read actions the modules lacked (48 on EC2): CloudTrail, Security Hub, Cost Explorer and Cost Optimization Hub, EC2/EKS/ELB/Auto Scaling inventory, KMS key posture, RDS snapshots and parameters, DynamoDB point-in-time recovery, Redshift logging and parameters, S3 lifecycle, IAM login profiles, OpenSearch.
+- `kms:ListAliases` (which aliases point at a key a tampering alert names).
+- Billing export read: `s3:GetObject` and `s3:ListBucket` on `argus-cost-export-<account id>`, always attached, so per-resource cost works with S3 scanning off. With S3 scanning off, an export that writes to a bucket of another name is not covered.
+- The 49 other read actions the modules lacked (48 on EC2): CloudTrail, Security Hub, Cost Explorer and Cost Optimization Hub, EC2/EKS/ELB/Auto Scaling inventory, KMS key posture, RDS snapshots and parameters, DynamoDB point-in-time recovery, Redshift logging and parameters, S3 lifecycle, IAM login profiles, OpenSearch.
 - Behind `enable_remediation`: RDS, Redshift and Redshift Serverless public-access / backup remediation (9 actions, 8 on EC2).
 - `enable_opensearch_scanning` (default `false`; `enable_all_datastores` turns it on).
 - `kms:Decrypt` through DynamoDB, so tables under a customer-managed key can be sampled.

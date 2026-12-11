@@ -1,7 +1,7 @@
 {
   "_comment": "GENERATED from argus_agent/core/verification_permissions.py. Do not hand-edit.",
   "version": "1.6.0",
-  "permission_set_hash": "2b43f0c1dcb3",
+  "permission_set_hash": "2a63f2ad2808",
   "signals": {
     "s3.inventory": [
       "s3:GetBucketLocation",
@@ -202,6 +202,9 @@
       "kms:GetKeyPolicy",
       "kms:GetKeyRotationStatus"
     ],
+    "account.key_aliases": [
+      "kms:ListAliases"
+    ],
     "account.trail": [
       "cloudtrail:DescribeTrails",
       "cloudtrail:GetEventDataStore",
@@ -267,6 +270,9 @@
       "bcm-data-exports:GetExport",
       "bcm-data-exports:ListExports",
       "cur:DescribeReportDefinitions"
+    ],
+    "account.billing_export_data": [
+      "s3:GetObject"
     ],
     "ebs.volumes": [
       "ec2:DescribeVolumes"
