@@ -35,6 +35,14 @@ Per the Versioning policy, by **module-interface impact**:
 
 When in doubt, bump minor.
 
+## The scheduled check can switch itself off
+
+GitHub disables a `schedule:` workflow after 60 days without repository
+activity (`permissions-check` was disabled this way after eight red weekly runs).
+A disabled workflow runs on no trigger, pull requests included. Re-enable it with
+`gh workflow enable permissions-check -R argusdspm/deploy-argus`. The product
+repo's nightly also checks this repo, so a gap here no longer depends on it.
+
 ## Steps
 
 1. **Green main.** Confirm the `permissions-check`, `terraform-validate`, and

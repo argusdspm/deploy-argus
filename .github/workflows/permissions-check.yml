@@ -34,6 +34,6 @@ jobs:
       - name: IAM contract check (completeness + forbidden + staleness)
         run: |
           # Completeness + forbidden run offline against the vendored export.
-          # Staleness fetches the published registry and soft-skips if it is
-          # unreachable, so this never reds main on a network blip.
+          # Staleness fetches the published registry and FAILS if it cannot:
+          # a check that did not look has not passed.
           python3 ci/check_permissions.py

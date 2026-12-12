@@ -368,8 +368,8 @@ resource "aws_iam_policy" "argus_agent_s3_policy" {
         Action   = ["kms:Decrypt"]
         Resource = "*"
         Condition = {
-          StringEquals = {
-            "kms:ViaService" = "s3.${local.aws_region}.amazonaws.com"
+          StringLike = {
+            "kms:ViaService" = "s3.*.amazonaws.com"
           }
         }
       }
@@ -790,4 +790,308 @@ resource "aws_iam_policy" "task_capability" {
 resource "aws_iam_role_policy_attachment" "task_capability" {
   role       = aws_iam_role.argus_agent_role.name
   policy_arn = aws_iam_policy.task_capability.arn
+}
+
+# -----------------------------------------------------------------------------
+# Permission registry 1.6.0
+#
+# Inline role policies on purpose: they do not count against the
+# managed-policies-per-role quota, which the policies above already crowd.
+# -----------------------------------------------------------------------------
+
+# Account-wide, read-only posture: audit trail, Security Hub, cost and inventory.
+# Not tied to a datastore flag, so always attached.
+resource "aws_iam_role_policy" "argus_agent_account_posture" {
+  name = "ArgusAgentAccountPosturePolicy-${var.customer_name}"
+  role = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusAuditTrail"
+        Effect = "Allow"
+        Action = [
+          "cloudtrail:DescribeTrails",
+          "cloudtrail:GetEventDataStore",
+          "cloudtrail:GetEventSelectors",
+          "cloudtrail:GetTrailStatus",
+          "cloudtrail:ListEventDataStores",
+          "cloudtrail:LookupEvents"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ArgusSecurityHub"
+        Effect = "Allow"
+        Action = [
+          "securityhub:DescribeHub",
+          "securityhub:DescribeSecurityHubV2",
+          "securityhub:GetFindings"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ArgusCostRead"
+        Effect = "Allow"
+        Action = [
+          "bcm-data-exports:GetExport",
+          "bcm-data-exports:ListExports",
+          "ce:GetCostAndUsage",
+          "ce:GetCostForecast",
+          "ce:GetReservationCoverage",
+          "ce:GetReservationUtilization",
+          "ce:GetSavingsPlansCoverage",
+          "ce:GetSavingsPlansUtilization",
+          "ce:GetTags",
+          "cost-optimization-hub:ListEnrollmentStatuses",
+          "cost-optimization-hub:ListRecommendations",
+          "cur:DescribeReportDefinitions"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ArgusAccountInventory"
+        Effect = "Allow"
+        Action = [
+          "autoscaling:DescribeAutoScalingGroups",
+          "cloudwatch:GetMetricData",
+          "cloudwatch:GetMetricStatistics",
+          "ec2:DescribeAddresses",
+          "ec2:DescribeImages",
+          "ec2:DescribeInstances",
+          "ec2:DescribeSnapshots",
+          "ec2:DescribeVolumes",
+          "eks:ListClusters",
+          "elasticloadbalancing:DescribeLoadBalancers",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListAliases",
+          "organizations:DescribeOrganization",
+          "tag:GetResources"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# The billing export (Data Exports "argus-cost-export") when it writes to the
+# bucket named for this account. Not tied to enable_s3_scanning, which already
+# covers a bucket of any name.
+resource "aws_iam_role_policy" "task_billing_export" {
+  name = "ArgusAgentBillingExportPolicy-${var.customer_name}"
+  role = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusBillingExportRead"
+        Effect = "Allow"
+        Action = ["s3:GetObject", "s3:ListBucket"]
+        Resource = [
+          "arn:aws:s3:::argus-cost-export-${data.aws_caller_identity.current.account_id}",
+          "arn:aws:s3:::argus-cost-export-${data.aws_caller_identity.current.account_id}/*"
+        ]
+      }
+    ]
+  })
+}
+
+# S3 lifecycle posture.
+resource "aws_iam_role_policy" "argus_agent_s3_posture" {
+  count = local.s3_enabled ? 1 : 0
+  name  = "ArgusAgentS3PosturePolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusS3Lifecycle"
+        Effect = "Allow"
+        Action = [
+          "s3:GetLifecycleConfiguration"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# RDS and DocumentDB parameters and snapshots.
+resource "aws_iam_role_policy" "argus_agent_rds_posture" {
+  count = local.rds_enabled ? 1 : 0
+  name  = "ArgusAgentRDSPosturePolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusRDSPosture"
+        Effect = "Allow"
+        Action = [
+          "rds:DescribeDBClusterParameters",
+          "rds:DescribeDBParameters",
+          "rds:DescribeDBSnapshotAttributes",
+          "rds:DescribeDBSnapshots"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# Point-in-time recovery posture, and sampling of tables under a customer key.
+resource "aws_iam_role_policy" "argus_agent_dynamodb_posture" {
+  count = local.dynamodb_enabled ? 1 : 0
+  name  = "ArgusAgentDynamoDBPosturePolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusDynamoDBBackups"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:DescribeContinuousBackups"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ArgusDynamoDBKmsDecrypt"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt"
+        ]
+        Resource = "*"
+        Condition = {
+          StringLike = {
+            "kms:ViaService" = "dynamodb.*.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+# Redshift transport and audit-logging posture.
+resource "aws_iam_role_policy" "argus_agent_redshift_posture" {
+  count = local.redshift_enabled ? 1 : 0
+  name  = "ArgusAgentRedshiftPosturePolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusRedshiftPosture"
+        Effect = "Allow"
+        Action = [
+          "redshift-serverless:ListNamespaces",
+          "redshift:DescribeClusterParameters",
+          "redshift:DescribeLoggingStatus"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# OpenSearch discovery and content sampling.
+resource "aws_iam_role_policy" "argus_agent_opensearch" {
+  count = local.opensearch_enabled ? 1 : 0
+  name  = "ArgusAgentOpenSearchPolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusOpenSearch"
+        Effect = "Allow"
+        Action = [
+          "es:DescribeDomain",
+          "es:DescribeDomains",
+          "es:ESHttpGet",
+          "es:ListDomainNames",
+          "es:ListTags"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# Whether an IAM user has a console password.
+resource "aws_iam_role_policy" "argus_agent_identity_posture" {
+  count = local.iam_enabled ? 1 : 0
+  name  = "ArgusAgentIdentityPosturePolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusIdentityCredentials"
+        Effect = "Allow"
+        Action = [
+          "iam:GetLoginProfile"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# RDS remediation: backups and public access.
+resource "aws_iam_role_policy" "argus_agent_rds_remediation" {
+  count = local.remediation_enabled && local.rds_enabled ? 1 : 0
+  name  = "ArgusAgentRDSRemediationPolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusRDSRemediation"
+        Effect = "Allow"
+        Action = [
+          "rds:ModifyDBInstance"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# Redshift remediation: public access.
+resource "aws_iam_role_policy" "argus_agent_redshift_remediation" {
+  count = local.remediation_enabled && local.redshift_enabled ? 1 : 0
+  name  = "ArgusAgentRedshiftRemediationPolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusRedshiftRemediation"
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeAccountAttributes",
+          "ec2:DescribeAvailabilityZones",
+          "ec2:DescribeInternetGateways",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeVpcs",
+          "redshift-serverless:UpdateWorkgroup",
+          "redshift:ModifyCluster"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
 }

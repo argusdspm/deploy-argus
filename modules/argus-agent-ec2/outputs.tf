@@ -93,10 +93,11 @@ output "resource_tags" {
 output "enabled_datastores" {
   description = "Map of enabled datastore types for scanning."
   value = {
-    s3       = local.s3_enabled
-    rds      = local.rds_enabled
-    dynamodb = local.dynamodb_enabled
-    redshift = local.redshift_enabled
+    s3         = local.s3_enabled
+    rds        = local.rds_enabled
+    dynamodb   = local.dynamodb_enabled
+    redshift   = local.redshift_enabled
+    opensearch = local.opensearch_enabled
   }
 }
 
@@ -131,10 +132,11 @@ output "agent_connection_info" {
     customer_name     = var.customer_name
     environment       = var.environment
     enabled_datastores = {
-      s3       = local.s3_enabled
-      rds      = local.rds_enabled
-      dynamodb = local.dynamodb_enabled
-      redshift = local.redshift_enabled
+      s3         = local.s3_enabled
+      rds        = local.rds_enabled
+      dynamodb   = local.dynamodb_enabled
+      redshift   = local.redshift_enabled
+      opensearch = local.opensearch_enabled
     }
   }
   sensitive = true
