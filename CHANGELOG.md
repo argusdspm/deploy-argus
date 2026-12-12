@@ -18,6 +18,16 @@ A release is cut whenever `main` carries customer-visible module changes worth p
 
 ## [Unreleased]
 
+## [v0.11.0] - 2026-12-12
+
+Co-releases with agent `v1.7.0`: grants its "Require encrypted connections" remediation for RDS and Redshift (permission registry 146 actions).
+
+### Added
+
+- Behind `enable_remediation`, both AWS modules: require-TLS on RDS (instances and Aurora clusters) and Redshift. The agent creates an Argus parameter group, attaches it and reboots; rollback re-attaches the original, reboots and deletes it. 15 actions: RDS and Redshift parameter-group create / describe / modify / delete, `rds:ModifyDBCluster`, `rds:RebootDBInstance`, `redshift:RebootCluster`, `redshift-serverless:GetWorkgroup`.
+
+Upgrade is `terraform init -upgrade && terraform apply`; inline role policies only, no resource replacement. Without `enable_remediation` nothing changes.
+
 ## [v0.10.0] - 2026-12-12
 
 Catches both AWS modules up to permission registry **1.6.0** (agent `v1.6.0`). `v0.9.1` grants the 0.9.6 set: on a current agent, the checks needing the newer actions read **Not Verified**.

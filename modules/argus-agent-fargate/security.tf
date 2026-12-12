@@ -882,7 +882,7 @@ resource "aws_iam_role_policy" "task_identity_posture" {
   })
 }
 
-# RDS remediation: backups and public access.
+# RDS remediation: backups, public access and require-TLS (an Argus parameter group, attached, rebooted).
 resource "aws_iam_role_policy" "task_rds_remediation" {
   count = local.remediation_enabled && local.rds_enabled ? 1 : 0
   name  = "ArgusAgentRDSRemediationPolicy-${var.customer_name}"
@@ -895,7 +895,17 @@ resource "aws_iam_role_policy" "task_rds_remediation" {
         Sid    = "ArgusRDSRemediation"
         Effect = "Allow"
         Action = [
-          "rds:ModifyDBInstance"
+          "rds:CreateDBClusterParameterGroup",
+          "rds:CreateDBParameterGroup",
+          "rds:DeleteDBClusterParameterGroup",
+          "rds:DeleteDBParameterGroup",
+          "rds:DescribeDBClusterParameterGroups",
+          "rds:DescribeDBParameterGroups",
+          "rds:ModifyDBCluster",
+          "rds:ModifyDBClusterParameterGroup",
+          "rds:ModifyDBInstance",
+          "rds:ModifyDBParameterGroup",
+          "rds:RebootDBInstance"
         ]
         Resource = "*"
       }
@@ -903,7 +913,7 @@ resource "aws_iam_role_policy" "task_rds_remediation" {
   })
 }
 
-# Redshift remediation: public access.
+# Redshift remediation: public access and require-TLS (an Argus parameter group, attached, rebooted).
 resource "aws_iam_role_policy" "task_redshift_remediation" {
   count = local.remediation_enabled && local.redshift_enabled ? 1 : 0
   name  = "ArgusAgentRedshiftRemediationPolicy-${var.customer_name}"
@@ -922,8 +932,14 @@ resource "aws_iam_role_policy" "task_redshift_remediation" {
           "ec2:DescribeSecurityGroups",
           "ec2:DescribeSubnets",
           "ec2:DescribeVpcs",
+          "redshift-serverless:GetWorkgroup",
           "redshift-serverless:UpdateWorkgroup",
-          "redshift:ModifyCluster"
+          "redshift:CreateClusterParameterGroup",
+          "redshift:DeleteClusterParameterGroup",
+          "redshift:DescribeClusterParameterGroups",
+          "redshift:ModifyCluster",
+          "redshift:ModifyClusterParameterGroup",
+          "redshift:RebootCluster"
         ]
         Resource = "*"
       }
