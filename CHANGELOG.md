@@ -18,6 +18,8 @@ A release is cut whenever `main` carries customer-visible module changes worth p
 
 ## [Unreleased]
 
+## [v0.10.0] - 2026-12-12
+
 Catches both AWS modules up to permission registry **1.6.0** (agent `v1.6.0`). `v0.9.1` grants the 0.9.6 set: on a current agent, the checks needing the newer actions read **Not Verified**.
 
 ### Added
