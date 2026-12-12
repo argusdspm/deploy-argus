@@ -1,7 +1,7 @@
 {
   "_comment": "GENERATED from argus_agent/core/verification_permissions.py. Do not hand-edit.",
   "version": "1.6.0",
-  "permission_set_hash": "2a63f2ad2808",
+  "permission_set_hash": "7fe9d73d4106",
   "signals": {
     "s3.inventory": [
       "s3:GetBucketLocation",
@@ -323,6 +323,29 @@
       "redshift-serverless:GetWorkgroup",
       "redshift-serverless:UpdateWorkgroup",
       "redshift:ModifyCluster"
+    ],
+    "rds.in_transit": [
+      "rds:CreateDBClusterParameterGroup",
+      "rds:CreateDBParameterGroup",
+      "rds:DeleteDBClusterParameterGroup",
+      "rds:DeleteDBParameterGroup",
+      "rds:DescribeDBClusterParameterGroups",
+      "rds:DescribeDBParameterGroups",
+      "rds:ModifyDBCluster",
+      "rds:ModifyDBClusterParameterGroup",
+      "rds:ModifyDBInstance",
+      "rds:ModifyDBParameterGroup",
+      "rds:RebootDBInstance"
+    ],
+    "redshift.in_transit": [
+      "redshift-serverless:GetWorkgroup",
+      "redshift-serverless:UpdateWorkgroup",
+      "redshift:CreateClusterParameterGroup",
+      "redshift:DeleteClusterParameterGroup",
+      "redshift:DescribeClusterParameterGroups",
+      "redshift:ModifyCluster",
+      "redshift:ModifyClusterParameterGroup",
+      "redshift:RebootCluster"
     ],
     "identity.policies": [
       "iam:AttachRolePolicy",
