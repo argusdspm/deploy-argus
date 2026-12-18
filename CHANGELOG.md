@@ -18,6 +18,22 @@ A release is cut whenever `main` carries customer-visible module changes worth p
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-18
+
+Read permissions the next agent release uses (permission registry 162 actions). **The new grants are used from the next agent release:** the current image, `v1.8.0`, does not call them, so you can apply now and nothing changes until the agent updates.
+
+### Added
+
+Both AWS modules, all read-only:
+
+- Always attached: `backup:ListProtectedResources`, `config:DescribeConfigurationRecorderStatus`, `guardduty:ListDetectors` / `GetDetector` / `GetFindings`, `kms:ListGrants`, `secretsmanager:DescribeSecret` (metadata and rotation dates, never the secret value), `s3:GetAccountPublicAccessBlock`, `s3:ListAccessPoints`, `s3:GetAccessPointPolicyStatus`, and the network path reads `ec2:DescribeNetworkAcls` / `DescribeRouteTables` / `DescribeSecurityGroups` / `DescribeSubnets`.
+- With S3 scanning: `s3:GetBucketObjectLockConfiguration`, `s3:GetReplicationConfiguration`.
+- With RDS scanning: `rds:DescribeDBClusterSnapshots`.
+- With Redshift scanning: `redshift:DescribeClusterSubnetGroups`.
+- With `db_secrets_arn_pattern` set: `kms:Decrypt` through Secrets Manager only (`kms:ViaService`), so a database credential encrypted with a customer-managed key can be read.
+
+Nothing is removed and no existing resource scope or condition changes. Upgrade is `terraform init -upgrade && terraform apply`; inline role policies only, no resource replacement.
+
 ## [v0.11.0] - 2026-12-12
 
 Co-releases with agent `v1.7.0`: grants its "Require encrypted connections" remediation for RDS and Redshift (permission registry 146 actions).

@@ -793,7 +793,7 @@ resource "aws_iam_role_policy_attachment" "task_capability" {
 }
 
 # -----------------------------------------------------------------------------
-# Permission registry 1.6.0
+# Permission registry 1.6.0 and later
 #
 # Inline role policies on purpose: they do not count against the
 # managed-policies-per-role quota, which the policies above already crowd.
@@ -855,19 +855,33 @@ resource "aws_iam_role_policy" "argus_agent_account_posture" {
         Effect = "Allow"
         Action = [
           "autoscaling:DescribeAutoScalingGroups",
+          "backup:ListProtectedResources",
           "cloudwatch:GetMetricData",
           "cloudwatch:GetMetricStatistics",
+          "config:DescribeConfigurationRecorderStatus",
           "ec2:DescribeAddresses",
           "ec2:DescribeImages",
           "ec2:DescribeInstances",
+          "ec2:DescribeNetworkAcls",
+          "ec2:DescribeRouteTables",
+          "ec2:DescribeSecurityGroups",
           "ec2:DescribeSnapshots",
+          "ec2:DescribeSubnets",
           "ec2:DescribeVolumes",
           "eks:ListClusters",
           "elasticloadbalancing:DescribeLoadBalancers",
+          "guardduty:GetDetector",
+          "guardduty:GetFindings",
+          "guardduty:ListDetectors",
           "kms:GetKeyPolicy",
           "kms:GetKeyRotationStatus",
           "kms:ListAliases",
+          "kms:ListGrants",
           "organizations:DescribeOrganization",
+          "s3:GetAccessPointPolicyStatus",
+          "s3:GetAccountPublicAccessBlock",
+          "s3:ListAccessPoints",
+          "secretsmanager:DescribeSecret",
           "tag:GetResources"
         ]
         Resource = "*"
@@ -899,7 +913,35 @@ resource "aws_iam_role_policy" "task_billing_export" {
   })
 }
 
-# S3 lifecycle posture.
+# GetSecretValue on a secret under a customer-managed key makes Secrets Manager call
+# kms:Decrypt as the agent. Scoped with kms:ViaService, so the key is only usable
+# through Secrets Manager. Same gate as the GetSecretValue grant it serves.
+resource "aws_iam_role_policy" "argus_agent_db_secrets_kms" {
+  count = var.db_secrets_arn_pattern != "" ? 1 : 0
+  name  = "ArgusAgentDBSecretsKmsPolicy-${var.customer_name}"
+  role  = aws_iam_role.argus_agent_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ArgusSecretsKmsDecrypt"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt"
+        ]
+        Resource = "*"
+        Condition = {
+          StringLike = {
+            "kms:ViaService" = "secretsmanager.*.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+# S3 lifecycle, Object Lock and replication posture.
 resource "aws_iam_role_policy" "argus_agent_s3_posture" {
   count = local.s3_enabled ? 1 : 0
   name  = "ArgusAgentS3PosturePolicy-${var.customer_name}"
@@ -912,7 +954,9 @@ resource "aws_iam_role_policy" "argus_agent_s3_posture" {
         Sid    = "ArgusS3Lifecycle"
         Effect = "Allow"
         Action = [
-          "s3:GetLifecycleConfiguration"
+          "s3:GetBucketObjectLockConfiguration",
+          "s3:GetLifecycleConfiguration",
+          "s3:GetReplicationConfiguration"
         ]
         Resource = "*"
       }
@@ -934,6 +978,7 @@ resource "aws_iam_role_policy" "argus_agent_rds_posture" {
         Effect = "Allow"
         Action = [
           "rds:DescribeDBClusterParameters",
+          "rds:DescribeDBClusterSnapshots",
           "rds:DescribeDBParameters",
           "rds:DescribeDBSnapshotAttributes",
           "rds:DescribeDBSnapshots"
@@ -978,7 +1023,7 @@ resource "aws_iam_role_policy" "argus_agent_dynamodb_posture" {
   })
 }
 
-# Redshift transport and audit-logging posture.
+# Redshift transport, audit-logging and network posture.
 resource "aws_iam_role_policy" "argus_agent_redshift_posture" {
   count = local.redshift_enabled ? 1 : 0
   name  = "ArgusAgentRedshiftPosturePolicy-${var.customer_name}"
@@ -993,6 +1038,7 @@ resource "aws_iam_role_policy" "argus_agent_redshift_posture" {
         Action = [
           "redshift-serverless:ListNamespaces",
           "redshift:DescribeClusterParameters",
+          "redshift:DescribeClusterSubnetGroups",
           "redshift:DescribeLoggingStatus"
         ]
         Resource = "*"
