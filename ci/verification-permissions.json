@@ -1,7 +1,7 @@
 {
   "_comment": "GENERATED from argus_agent/core/verification_permissions.py. Do not hand-edit.",
-  "version": "1.6.0",
-  "permission_set_hash": "7fe9d73d4106",
+  "version": "1.8.0",
+  "permission_set_hash": "25c4e718a5f8",
   "signals": {
     "s3.inventory": [
       "s3:GetBucketLocation",
@@ -54,12 +54,19 @@
     "rds.tags": [
       "rds:ListTagsForResource"
     ],
+    "rds.network": [
+      "ec2:DescribeNetworkAcls",
+      "ec2:DescribeRouteTables",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSubnets"
+    ],
     "rds.in_transit": [
       "rds:DescribeDBClusterParameters",
       "rds:DescribeDBClusters",
       "rds:DescribeDBParameters"
     ],
     "rds.content": [
+      "kms:Decrypt",
       "rds-db:connect",
       "secretsmanager:GetSecretValue"
     ],
@@ -74,6 +81,13 @@
     ],
     "redshift.tags": [
       "redshift-serverless:ListTagsForResource"
+    ],
+    "redshift.network": [
+      "ec2:DescribeNetworkAcls",
+      "ec2:DescribeRouteTables",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSubnets",
+      "redshift:DescribeClusterSubnetGroups"
     ],
     "redshift.encryption": [
       "redshift-serverless:ListWorkgroups",
@@ -90,6 +104,7 @@
       "redshift:DescribeLoggingStatus"
     ],
     "redshift.content": [
+      "kms:Decrypt",
       "redshift-serverless:GetCredentials",
       "redshift:GetClusterCredentials",
       "secretsmanager:GetSecretValue"
@@ -138,6 +153,7 @@
       "rds:DescribeDBClusters"
     ],
     "documentdb.content": [
+      "kms:Decrypt",
       "secretsmanager:GetSecretValue"
     ],
     "opensearch.inventory": [
@@ -204,6 +220,29 @@
     ],
     "account.key_aliases": [
       "kms:ListAliases"
+    ],
+    "account.key_grants": [
+      "kms:ListGrants"
+    ],
+    "account.secret_rotation": [
+      "secretsmanager:DescribeSecret"
+    ],
+    "account.s3_public_access": [
+      "s3:GetAccountPublicAccessBlock"
+    ],
+    "account.s3_access_points": [
+      "s3:GetAccessPointPolicyStatus",
+      "s3:ListAccessPoints"
+    ],
+    "account.guardduty_state": [
+      "guardduty:GetDetector",
+      "guardduty:ListDetectors"
+    ],
+    "account.guardduty_findings": [
+      "guardduty:GetFindings"
+    ],
+    "account.config_state": [
+      "config:DescribeConfigurationRecorderStatus"
     ],
     "account.trail": [
       "cloudtrail:DescribeTrails",
@@ -291,8 +330,20 @@
       "rds:DescribeDBSnapshotAttributes",
       "rds:DescribeDBSnapshots"
     ],
+    "rds_account.cluster_snapshots": [
+      "rds:DescribeDBClusterSnapshots"
+    ],
     "s3.lifecycle": [
       "s3:GetLifecycleConfiguration"
+    ],
+    "account.backup": [
+      "backup:ListProtectedResources"
+    ],
+    "s3.object_lock": [
+      "s3:GetBucketObjectLockConfiguration"
+    ],
+    "s3.replication": [
+      "s3:GetReplicationConfiguration"
     ]
   },
   "remediation": {
@@ -317,8 +368,6 @@
       "ec2:DescribeAccountAttributes",
       "ec2:DescribeAvailabilityZones",
       "ec2:DescribeInternetGateways",
-      "ec2:DescribeSecurityGroups",
-      "ec2:DescribeSubnets",
       "ec2:DescribeVpcs",
       "redshift-serverless:GetWorkgroup",
       "redshift-serverless:UpdateWorkgroup",
